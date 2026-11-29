@@ -1,0 +1,57 @@
+const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
+const uuid=()=>crypto.randomUUID();
+const hex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join("");
+async function sha(value){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))}
+function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):null}
+function slugify(s){return String(s).normalize("NFKC").toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"").slice(0,150)||uuid()}
+function validText(v,max){return typeof v==="string"&&v.trim().length>0&&v.length<=max}
+function validImageUrl(v){if(!v)return true;try{return new URL(v).protocol==="https:"}catch{return false}}
+function makeCors(request,env){const origin=request.headers.get("Origin")||"";const allowed=(env.ALLOWED_ORIGINS||"").split(",").map(x=>x.trim());const h={"Vary":"Origin","Access-Control-Allow-Methods":"GET,POST,PUT,PATCH,DELETE,OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Allow-Credentials":"true"};if(allowed.includes(origin))h["Access-Control-Allow-Origin"]=origin;return h}
+function withCors(response,cors){const h=new Headers(response.headers);for(const [k,v] of Object.entries(cors))h.set(k,v);return new Response(response.body,{status:response.status,headers:h})}
+async function rateLimit(db,key,max,windowSeconds){const now=Math.floor(Date.now()/1000);await db.prepare(`INSERT INTO rate_limits(key,count,window_start) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window_start+? < ? THEN 1 ELSE count+1 END, window_start=CASE WHEN window_start+? < ? THEN ? ELSE window_start END`).bind(key,now,windowSeconds,now,windowSeconds,now,now).run();const row=await db.prepare("SELECT count FROM rate_limits WHERE key=?").bind(key).first();return (row?.count||0)<=max}
+async function adminSession(request,env){const token=cookieValue(request,"dys_admin");if(!token)return false;const hash=await sha(token);const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(hash,Math.floor(Date.now()/1000)).first();return !!row}
+async function handle(request,env){const cors=makeCors(request,env);if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});const url=new URL(request.url);const path=url.pathname;const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+ if(path==="/api/health"&&request.method==="GET")return json({ok:true,service:"dysgroup-api",database:"configured"});
+ if(path==="/api/contact"&&request.method==="POST"){
+  const data=await request.json().catch(()=>null);if(!data)return json({error:"درخواست نامعتبر است."},400);
+  if(data.website)return json({ok:true});
+  if(!validText(data.name,100)||!validText(data.phone,30)||!validText(data.subject,120)||!validText(data.message,3000))return json({error:"لطفاً همه فیلدهای ضروری را درست تکمیل کنید."},422);
+  if(data.email&&String(data.email).length>160)return json({error:"ایمیل نامعتبر است."},422);
+  if(!await rateLimit(env.DB,"contact:"+await sha(ip),5,900))return json({error:"تعداد درخواست‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید."},429);
+  await env.DB.prepare("INSERT INTO contact_messages(id,name,phone,email,subject,message) VALUES(?,?,?,?,?,?)").bind(uuid(),data.name.trim(),data.phone.trim(),data.email?.trim()||null,data.subject.trim(),data.message.trim()).run();
+  return json({ok:true,message:"پیام ثبت شد."},201);
+ }
+ if(path==="/api/content"&&request.method==="GET"){
+  const type=url.searchParams.get("type");if(!["news","project","company"].includes(type))return json({error:"نوع محتوا نامعتبر است."},400);
+  const limit=Math.min(Math.max(Number(url.searchParams.get("limit")||12),1),30);
+  const {results}=await env.DB.prepare("SELECT id,type,title,slug,excerpt,image_url,created_at FROM content_items WHERE type=? AND status='published' ORDER BY created_at DESC LIMIT ?").bind(type,limit).all();return json({items:results||[]});
+ }
+ if(path==="/api/admin/login"&&request.method==="POST"){
+  if(!env.ADMIN_PASSWORD)return json({error:"رمز مدیر هنوز در تنظیمات Worker تعریف نشده است."},503);
+  if(!await rateLimit(env.DB,"login:"+await sha(ip),8,900))return json({error:"تلاش‌های ورود بیش از حد مجاز است."},429);
+  const data=await request.json().catch(()=>({}));const a=await sha(String(data.password||""));const b=await sha(env.ADMIN_PASSWORD);if(a!==b)return json({error:"رمز عبور صحیح نیست."},401);
+  const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");const hash=await sha(token);const expires=Math.floor(Date.now()/1000)+43200;
+  await env.DB.prepare("INSERT INTO admin_sessions(token_hash,expires_at) VALUES(?,?)").bind(hash,expires).run();
+  return json({ok:true},200,{"Set-Cookie":`dys_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=43200`});
+ }
+ if(path.startsWith("/api/admin/")){
+  if(path==="/api/admin/logout"&&request.method==="POST"){const token=cookieValue(request,"dys_admin");if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await sha(token)).run();return json({ok:true},200,{"Set-Cookie":"dys_admin=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0"})}
+  if(!await adminSession(request,env))return json({error:"برای ادامه وارد پنل مدیریت شوید."},401);
+  if(path==="/api/admin/me"&&request.method==="GET")return json({ok:true});
+  if(path==="/api/admin/contacts"&&request.method==="GET"){const {results}=await env.DB.prepare("SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 200").all();return json({items:results||[]})}
+  const contactMatch=path.match(/^\/api\/admin\/contacts\/([\w-]+)$/);if(contactMatch&&request.method==="PATCH"){const data=await request.json().catch(()=>({}));if(!["new","read","archived"].includes(data.status))return json({error:"وضعیت نامعتبر است."},422);await env.DB.prepare("UPDATE contact_messages SET status=? WHERE id=?").bind(data.status,contactMatch[1]).run();return json({ok:true})}
+  if(path==="/api/admin/content"&&request.method==="GET"){const {results}=await env.DB.prepare("SELECT * FROM content_items ORDER BY updated_at DESC LIMIT 300").all();return json({items:results||[]})}
+  if(path==="/api/admin/content"&&request.method==="POST"){
+   const d=await request.json().catch(()=>null);if(!d||!["news","project","company"].includes(d.type)||!validText(d.title,180)||!validText(d.excerpt,500)||!validImageUrl(d.image_url)||!['draft','published'].includes(d.status))return json({error:"اطلاعات محتوا ناقص یا نامعتبر است."},422);
+   const id=uuid(),slug=slugify(d.title)+"-"+id.slice(0,8);await env.DB.prepare("INSERT INTO content_items(id,type,title,slug,excerpt,body,image_url,status) VALUES(?,?,?,?,?,?,?,?)").bind(id,d.type,d.title.trim(),slug,d.excerpt.trim(),String(d.body||"").slice(0,15000),d.image_url||null,d.status).run();return json({ok:true,id},201);
+  }
+  const contentMatch=path.match(/^\/api\/admin\/content\/([\w-]+)$/);if(contentMatch&&request.method==="PUT"){
+   const d=await request.json().catch(()=>null);if(!d||!["news","project","company"].includes(d.type)||!validText(d.title,180)||!validText(d.excerpt,500)||!validImageUrl(d.image_url)||!['draft','published'].includes(d.status))return json({error:"اطلاعات محتوا ناقص یا نامعتبر است."},422);
+   await env.DB.prepare("UPDATE content_items SET type=?,title=?,excerpt=?,body=?,image_url=?,status=?,updated_at=datetime('now') WHERE id=?").bind(d.type,d.title.trim(),d.excerpt.trim(),String(d.body||"").slice(0,15000),d.image_url||null,d.status,contentMatch[1]).run();return json({ok:true});
+  }
+  if(contentMatch&&request.method==="DELETE"){await env.DB.prepare("DELETE FROM content_items WHERE id=?").bind(contentMatch[1]).run();return json({ok:true})}
+  return json({error:"مسیر مدیریت پیدا نشد."},404);
+ }
+ return json({error:"Not found"},404);
+}
+export default {async fetch(request,env){try{return withCors(await handle(request,env),makeCors(request,env))}catch(e){return withCors(json({error:"خطای داخلی سامانه."},500),makeCors(request,env))}}};
