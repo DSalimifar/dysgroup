@@ -16,7 +16,7 @@ const header = `
 <div class="nav-drop"><button type="button" aria-expanded="false">حوزه‌های فعالیت</button><div class="mega-menu">
 ${Object.values(divisions).map(d=>`<a class="mega-item" href="${pagePath(`division.html?id=${d.key}`)}"><i class="mega-dot" style="--accent:var(--${d.color})"></i><span><strong>${d.title}</strong><small>${d.en}</small></span></a>`).join("")}
 </div></div>
-<a href="${pagePath("companies.html")}">شرکت‌ها و محصولات</a><a href="${pagePath("news.html")}">اخبار</a><a href="${pagePath("careers.html")}">فرصت‌های همکاری</a>
+<a href="${pagePath("companies.html")}">شرکت‌ها و محصولات</a><a href="${pagePath("projects.html")}">پروژه‌ها</a><a href="${pagePath("news.html")}">اخبار</a><a href="${pagePath("careers.html")}">فرصت‌های همکاری</a><a class="language-link" href="${basePath}en/index.html" lang="en">EN</a>
 </nav>
 <a class="nav-cta" href="${pagePath("contact.html")}">تماس با ما <span>←</span></a>
 </div></header>`;
@@ -24,7 +24,7 @@ const footer = `
 <footer class="site-footer"><div class="container">
 <div class="footer-grid">
 <div class="footer-about"><a class="brand" href="${basePath}index.html"><span class="brand-mark">D<span>&</span>Y-S</span><span class="brand-name"><strong>DYS GROUP</strong><small>BUSINESS GROUP</small></span></a><p>گروهی چندرشته‌ای با چشم‌انداز توسعه پایدار؛ فعال در حوزه‌های صنایع تولیدی و چوب، خدمات مالی، فناوری و کشاورزی.</p></div>
-<div><h3 class="footer-title">دسترسی سریع</h3><div class="footer-links"><a href="${pagePath("about.html")}">درباره گروه</a><a href="${pagePath("divisions.html")}">حوزه‌های فعالیت</a><a href="${pagePath("companies.html")}">شرکت‌ها و محصولات</a><a href="${pagePath("news.html")}">اخبار و رسانه</a><a href="${pagePath("careers.html")}">فرصت‌های همکاری</a></div></div>
+<div><h3 class="footer-title">دسترسی سریع</h3><div class="footer-links"><a href="${pagePath("about.html")}">درباره گروه</a><a href="${pagePath("divisions.html")}">حوزه‌های فعالیت</a><a href="${pagePath("companies.html")}">شرکت‌ها و محصولات</a><a href="${pagePath("news.html")}">اخبار و رسانه</a><a href="${pagePath("projects.html")}">پروژه‌ها</a><a href="${pagePath("careers.html")}">فرصت‌های همکاری</a><a class="language-link" href="${basePath}en/index.html" lang="en">EN</a></div></div>
 <div><h3 class="footer-title">حوزه‌های فعالیت</h3><div class="footer-links">${Object.values(divisions).map(d=>`<a href="${pagePath(`division.html?id=${d.key}`)}">${d.title}</a>`).join("")}</div></div>
 <div><h3 class="footer-title">ارتباط با گروه</h3><div class="footer-contact-line"><b>تلفن:</b><br><a href="tel:02133301277">۰۲۱-۳۳۳۰۱۲۷۷</a></div><div class="footer-contact-line"><b>ایمیل:</b><br><a href="mailto:info@dysgroup.ir">info@dysgroup.ir</a></div><div class="footer-contact-line"><b>نشانی:</b><br>تهران، اوقاف، بلوار کرج (آزادگان)، خیابان شهید جهانشاهلو، پلاک ۴۷۸، طبقه همکف</div></div>
 </div>
@@ -49,5 +49,32 @@ if(document.body.dataset.page==="division"){
 if(document.body.dataset.page==="divisions"){
  document.getElementById("all-divisions").innerHTML=Object.values(divisions).map(d=>`<a class="division-card ${d.color}" href="${pagePath(`division.html?id=${d.key}`)}"><div class="card-top"><span>${d.number} / ${d.en}</span><span class="round-arrow">↖</span></div><div class="division-icon"><span style="font-size:28px;color:var(--accent)">✳</span></div><h3>${d.title}</h3><p>${d.lead}</p><span class="card-link">مشاهده جزئیات <b>←</b></span></a>`).join("");
 }
+const API_BASE = "https://api.dysgroup.ir";
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+async function loadPublicContent(type, targetId, limit=6){
+ const target=document.getElementById(targetId); if(!target) return;
+ try {
+  const response=await fetch(`${API_BASE}/api/content?type=${encodeURIComponent(type)}&limit=${limit}`,{headers:{Accept:"application/json"}});
+  if(!response.ok) throw new Error("content unavailable");
+  const data=await response.json(); const items=data.items||[];
+  if(!items.length){target.innerHTML='<div class="empty-state">محتوای تأییدشده‌ای برای نمایش ثبت نشده است.</div>';return;}
+  target.innerHTML=items.map(item=>`<article class="cms-card">${item.image_url?`<img loading="lazy" src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}">`:'<div class="cms-card-art"><span>DYS</span></div>'}<div class="cms-card-body"><small>${type==='news'?'اخبار و اطلاعیه':(type==='company'?'شرکت و محصول':'پروژه منتخب')}</small><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.excerpt||'')}</p><time>${escapeHTML(item.created_at||'')}</time></div></article>`).join("");
+ } catch { target.innerHTML='<div class="empty-state">سامانه محتوای سایت هنوز فعال نشده است. این بخش پس از راه‌اندازی پنل مدیریت به‌روزرسانی می‌شود.</div>'; }
+}
+loadPublicContent("project","featured-projects",3);
+loadPublicContent("project","all-projects",30);
+loadPublicContent("company","company-list",30);
+loadPublicContent("news","all-news",30);
 const contactForm=document.querySelector("#contact-form");
-contactForm?.addEventListener("submit",e=>{e.preventDefault();if(!contactForm.reportValidity())return;const fd=new FormData(contactForm);const subject=encodeURIComponent("پیام از وب‌سایت DYS GROUP: "+fd.get("subject"));const body=encodeURIComponent(`نام: ${fd.get("name")}\nشماره تماس: ${fd.get("phone")}\nموضوع: ${fd.get("subject")}\n\nمتن پیام:\n${fd.get("message")}`);location.href=`mailto:info@dysgroup.ir?subject=${subject}&body=${body}`;});
+contactForm?.addEventListener("submit",async e=>{
+ e.preventDefault(); if(!contactForm.reportValidity())return;
+ const submit=contactForm.querySelector('[type="submit"]'); const status=document.getElementById("form-status");
+ submit.disabled=true; submit.textContent="در حال ارسال…"; if(status) status.textContent="";
+ const payload=Object.fromEntries(new FormData(contactForm).entries());
+ try{
+  const response=await fetch(`${API_BASE}/api/contact`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const result=await response.json(); if(!response.ok) throw new Error(result.error||"ارسال پیام ناموفق بود.");
+  contactForm.reset(); if(status){status.className="form-status success";status.textContent="پیام شما با موفقیت ثبت شد. از ارتباط شما سپاسگزاریم.";}
+ }catch(err){if(status){status.className="form-status error";status.textContent=err.message||"ارتباط با سامانه برقرار نشد. لطفاً از ایمیل info@dysgroup.ir استفاده کنید.";}}
+ finally{submit.disabled=false;submit.innerHTML='ارسال پیام <span>←</span>';}
+});

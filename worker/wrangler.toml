@@ -1,0 +1,13 @@
+name = "dysgroup-api"
+main = "src/index.js"
+compatibility_date = "2026-11-28"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dysgroup-content"
+database_id = "44184e10-d84f-4f09-89b5-82a8ab0aab52"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "https://dysgroup.ir,https://www.dysgroup.ir"
