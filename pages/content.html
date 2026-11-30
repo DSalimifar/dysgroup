@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2d"><meta name="robots" content="index,follow">
+<link rel="icon" href="../assets/img/favicon.svg"><link rel="stylesheet" href="../assets/css/site.css">
+<title>جزئیات محتوا | DYS GROUP</title>
+<style>
+.cms-card-link{display:block;color:inherit;border-radius:14px}
+.cms-card-link:hover .cms-card{transform:translateY(-3px);box-shadow:0 14px 32px #15243a12}
+.cms-card{transition:transform .2s,box-shadow .2s;height:100%}
+.cms-read-more{display:inline-block;margin-top:12px;color:#987b4d;font-size:11px;font-weight:700}
+.content-detail{background:#fff;border:1px solid var(--line);border-radius:14px;padding:clamp(20px,4vw,38px)}
+.content-detail-image{display:block;width:100%;max-height:480px;object-fit:cover;border-radius:10px;margin-bottom:25px}
+.content-detail-meta{font-size:11px;color:#987b4d;margin-bottom:18px}
+.content-detail-body{font-size:14px;line-height:2.5;color:#354256;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){.content-detail{padding:18px}.content-detail-body{font-size:13px}}
+</style>
+</head>
+<body><div id="site-header"></div>
+<main>
+<section class="page-hero"><div class="container">
+<div class="breadcrumb"><a href="../index.html">خانه</a> / <a id="content-back" href="news.html">محتوا</a> / جزئیات</div>
+<div class="eyebrow"><span class="eyebrow-line"></span> DYS GROUP · CONTENT</div>
+<h1 id="content-title">در حال دریافت محتوا…</h1><p id="content-excerpt"></p>
+</div></section>
+<section class="content-section"><div class="container content-narrow">
+<div id="content-detail" class="content-detail"><div class="empty-state">در حال بارگذاری…</div></div>
+<p style="margin-top:28px"><a id="content-back-link" class="text-link" href="news.html">← بازگشت به فهرست</a></p>
+</div></section>
+</main><div id="site-footer"></div><script src="../assets/js/site.js"></script>
+<script>
+(async()=>{
+ const API="https://api.dysgroup.ir";
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const id=new URLSearchParams(location.search).get("id"),box=document.getElementById("content-detail");
+ if(!id){document.getElementById("content-title").textContent="محتوا پیدا نشد";box.textContent="شناسه محتوا مشخص نیست.";return;}
+ try{
+  const r=await fetch(API+"/api/content/item?id="+encodeURIComponent(id),{headers:{Accept:"application/json"}});
+  const d=await r.json();if(!r.ok||!d.item)throw Error(d.error||"محتوا پیدا نشد.");
+  const x=d.item,labels={news:"اخبار و رسانه",project:"پروژه‌ها و نمونه‌کارها",company:"شرکت‌ها و محصولات"};
+  const links={news:"news.html",project:"projects.html",company:"companies.html"},back=links[x.type]||"news.html";
+  document.title=x.title+" | DYS GROUP";
+  document.getElementById("content-title").textContent=x.title;
+  document.getElementById("content-excerpt").textContent=x.excerpt||"";
+  document.getElementById("content-back").textContent=labels[x.type]||"محتوا";
+  document.getElementById("content-back").href=back;
+  document.getElementById("content-back-link").href=back;
+  document.getElementById("content-back-link").textContent="← بازگشت به "+(labels[x.type]||"فهرست");
+  box.innerHTML=(x.image_url?'<img class="content-detail-image" src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'">':"")+
+   '<div class="content-detail-meta">'+esc(labels[x.type]||"محتوا")+' · '+esc(x.created_at||"")+'</div>'+
+   '<div class="content-detail-body">'+esc(x.body||"متن کامل برای این محتوا ثبت نشده است.")+'</div>';
+ }catch(e){document.getElementById("content-title").textContent="نمایش محتوا ممکن نیست";box.textContent=e.message;}
+})();
+</script></body></html>
