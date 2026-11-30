@@ -58,7 +58,7 @@ async function loadPublicContent(type, targetId, limit=6){
   if(!response.ok) throw new Error("content unavailable");
   const data=await response.json(); const items=data.items||[];
   if(!items.length){target.innerHTML='<div class="empty-state">محتوای تأییدشده‌ای برای نمایش ثبت نشده است.</div>';return;}
-  target.innerHTML=items.map(item=>`<article class="cms-card">${item.image_url?`<img loading="lazy" src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}">`:'<div class="cms-card-art"><span>DYS</span></div>'}<div class="cms-card-body"><small>${type==='news'?'اخبار و اطلاعیه':(type==='company'?'شرکت و محصول':'پروژه منتخب')}</small><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.excerpt||'')}</p><time>${escapeHTML(item.created_at||'')}</time></div></article>`).join("");
+  target.innerHTML=items.map(item=>`<a class="cms-card-link" href="${basePath}pages/content.html?id=${encodeURIComponent(item.id)}"><article class="cms-card">${item.image_url?`<img loading="lazy" src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}">`:'<div class="cms-card-art"><span>DYS</span></div>'}<div class="cms-card-body"><small>${type==='news'?'اخبار و اطلاعیه':(type==='company'?'شرکت و محصول':'پروژه منتخب')}</small><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.excerpt||'')}</p><time>${escapeHTML(item.created_at||'')}</time><span class="cms-read-more">مشاهده متن کامل ←</span></div></article></a>`).join("");
  } catch { target.innerHTML='<div class="empty-state">سامانه محتوای سایت هنوز فعال نشده است. این بخش پس از راه‌اندازی پنل مدیریت به‌روزرسانی می‌شود.</div>'; }
 }
 loadPublicContent("project","featured-projects",3);
