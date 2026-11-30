@@ -26,6 +26,13 @@ async function handle(request,env){const cors=makeCors(request,env);if(request.m
   const limit=Math.min(Math.max(Number(url.searchParams.get("limit")||12),1),30);
   const {results}=await env.DB.prepare("SELECT id,type,title,slug,excerpt,image_url,created_at FROM content_items WHERE type=? AND status='published' ORDER BY created_at DESC LIMIT ?").bind(type,limit).all();return json({items:results||[]});
  }
+ if(path==="/api/content/item"&&request.method==="GET"){
+  const id=url.searchParams.get("id")||"";
+  if(!/^[\\w-]{1,80}$/.test(id))return json({error:"شناسه محتوا نامعتبر است."},400);
+  const item=await env.DB.prepare("SELECT id,type,title,slug,excerpt,body,image_url,created_at,updated_at FROM content_items WHERE id=? AND status='published'").bind(id).first();
+  if(!item)return json({error:"محتوای منتشرشده پیدا نشد."},404);
+  return json({item});
+ }
  if(path==="/api/admin/login"&&request.method==="POST"){
   if(!env.ADMIN_PASSWORD)return json({error:"رمز مدیر هنوز در تنظیمات Worker تعریف نشده است."},503);
   if(!await rateLimit(env.DB,"login:"+await sha(ip),8,900))return json({error:"تلاش‌های ورود بیش از حد مجاز است."},429);
