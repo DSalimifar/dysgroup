@@ -16,7 +16,7 @@ const header = `
 <div class="nav-drop"><button type="button" aria-expanded="false">حوزه‌های فعالیت</button><div class="mega-menu">
 ${Object.values(divisions).map(d=>`<a class="mega-item" href="${pagePath(`division.html?id=${d.key}`)}"><i class="mega-dot" style="--accent:var(--${d.color})"></i><span><strong>${d.title}</strong><small>${d.en}</small></span></a>`).join("")}
 </div></div>
-<a href="${pagePath("companies.html")}">شرکت‌ها و محصولات</a><a href="${pagePath("projects.html")}">پروژه‌ها</a><a href="${pagePath("news.html")}">اخبار</a><a href="${pagePath("careers.html")}">فرصت‌های همکاری</a><a class="language-link" href="${basePath}en/index.html" lang="en">EN</a>
+<a href="${pagePath("companies.html")}">شرکت‌ها و محصولات</a><a href="${pagePath("projects.html")}">پروژه‌ها</a><a href="${pagePath("news.html")}">اخبار</a><a href="https://bazaarak.dysgroup.ir/" target="_blank" rel="noopener">بازارچه</a><a href="${pagePath("careers.html")}">فرصت‌های همکاری</a><a class="language-link" href="${basePath}en/index.html" lang="en">EN</a>
 </nav>
 <a class="nav-cta" href="${pagePath("contact.html")}">تماس با ما <span>←</span></a>
 </div></header>`;
@@ -24,7 +24,7 @@ const footer = `
 <footer class="site-footer"><div class="container">
 <div class="footer-grid">
 <div class="footer-about"><a class="brand" href="${basePath}index.html"><span class="brand-mark">D<span>&</span>Y-S</span><span class="brand-name"><strong>DYS GROUP</strong><small>BUSINESS GROUP</small></span></a><p>گروهی چندرشته‌ای با چشم‌انداز توسعه پایدار؛ فعال در حوزه‌های صنایع تولیدی و چوب، خدمات مالی، فناوری و کشاورزی.</p></div>
-<div><h3 class="footer-title">دسترسی سریع</h3><div class="footer-links"><a href="${pagePath("about.html")}">درباره گروه</a><a href="${pagePath("divisions.html")}">حوزه‌های فعالیت</a><a href="${pagePath("companies.html")}">شرکت‌ها و محصولات</a><a href="${pagePath("news.html")}">اخبار و رسانه</a><a href="${pagePath("projects.html")}">پروژه‌ها</a><a href="${pagePath("careers.html")}">فرصت‌های همکاری</a><a class="language-link" href="${basePath}en/index.html" lang="en">EN</a></div></div>
+<div><h3 class="footer-title">دسترسی سریع</h3><div class="footer-links"><a href="${pagePath("about.html")}">درباره گروه</a><a href="${pagePath("divisions.html")}">حوزه‌های فعالیت</a><a href="${pagePath("companies.html")}">شرکت‌ها و محصولات</a><a href="${pagePath("news.html")}">اخبار و رسانه</a><a href="${pagePath("projects.html")}">پروژه‌ها</a><a href="${pagePath("careers.html")}">فرصت‌های همکاری</a><a href="https://bazaarak.dysgroup.ir/" target="_blank" rel="noopener">بازارچه</a><a class="language-link" href="${basePath}en/index.html" lang="en">EN</a></div></div>
 <div><h3 class="footer-title">حوزه‌های فعالیت</h3><div class="footer-links">${Object.values(divisions).map(d=>`<a href="${pagePath(`division.html?id=${d.key}`)}">${d.title}</a>`).join("")}</div></div>
 <div><h3 class="footer-title">ارتباط با گروه</h3><div class="footer-contact-line"><b>تلفن:</b><br><a href="tel:02133301277">۰۲۱-۳۳۳۰۱۲۷۷</a></div><div class="footer-contact-line"><b>ایمیل:</b><br><a href="mailto:info@dysgroup.ir">info@dysgroup.ir</a></div><div class="footer-contact-line"><b>نشانی:</b><br>تهران، اوقاف، بلوار کرج (آزادگان)، خیابان شهید جهانشاهلو، پلاک ۴۷۸، طبقه همکف</div></div>
 </div>
