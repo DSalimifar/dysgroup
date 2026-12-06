@@ -11,3 +11,4 @@ migrations_dir = "migrations"
 
 [vars]
 ALLOWED_ORIGINS = "https://dysgroup.ir,https://www.dysgroup.ir"
+ANALYTICS_ORIGINS = "https://bazaarak.dysgroup.ir,https://daviya-account.dysgroup.ir"
