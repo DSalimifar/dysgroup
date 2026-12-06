@@ -78,3 +78,4 @@ contactForm?.addEventListener("submit",async e=>{
  }catch(err){if(status){status.className="form-status error";status.textContent=err.message||"ارتباط با سامانه برقرار نشد. لطفاً از ایمیل info@dysgroup.ir استفاده کنید.";}}
  finally{submit.disabled=false;submit.innerHTML='ارسال پیام <span>←</span>';}
 });
+(()=>{const s=document.createElement("script");s.src=`${basePath}assets/js/analytics.js`;s.defer=true;document.head.appendChild(s);})();
