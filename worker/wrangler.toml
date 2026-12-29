@@ -3,6 +3,12 @@ main = "src/index.js"
 compatibility_date = "2026-11-28"
 workers_dev = true
 
+# Custom domain for the API. With custom_domain = true, wrangler deploy attaches
+# api.dysgroup.ir (DNS record + TLS certificate) to this Worker automatically.
+routes = [
+  { pattern = "api.dysgroup.ir", custom_domain = true }
+]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "dysgroup-content"
