@@ -6,6 +6,11 @@ on:
     paths:
       - 'worker/**'
       - '.github/workflows/deploy-dysgroup-api.yml'
+permissions:
+  contents: read
+concurrency:
+  group: deploy-dysgroup-api
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -14,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run API Worker tests
+        run: node --test worker/test.mjs
       - run: npm install --global wrangler@4
       - name: Apply D1 migrations
         run: wrangler d1 migrations apply dysgroup-content --remote --config worker/wrangler.toml

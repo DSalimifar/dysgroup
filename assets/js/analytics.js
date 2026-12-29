@@ -4,7 +4,7 @@
   try {
     var d = document, l = location;
     if (l.protocol === "file:" || /^(localhost|127\.|0\.0\.0\.0)/.test(l.hostname)) return;
-    if (navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
+    if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true) return;
     var off = d.querySelector('meta[name="dys-analytics"]');
     if (off && off.content === "off") return;
     if (/^\/admin(\/|$)/.test(l.pathname)) return;

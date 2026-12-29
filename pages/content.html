@@ -3,19 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101b2d"><meta name="robots" content="index,follow">
-<link rel="icon" href="../assets/img/favicon.svg"><link rel="stylesheet" href="../assets/css/site.css">
+<link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="stylesheet" href="../assets/css/site.css">
 <meta name="description" content="جزئیات خبر، پروژه یا محصول گروه DYS GROUP."><title>جزئیات محتوا | DYS GROUP</title>
-<style>
-.cms-card-link{display:block;color:inherit;border-radius:14px}
-.cms-card-link:hover .cms-card{transform:translateY(-3px);box-shadow:0 14px 32px #15243a12}
-.cms-card{transition:transform .2s,box-shadow .2s;height:100%}
-.cms-read-more{display:inline-block;margin-top:12px;color:#987b4d;font-size:11px;font-weight:700}
-.content-detail{background:#fff;border:1px solid var(--line);border-radius:14px;padding:clamp(20px,4vw,38px)}
-.content-detail-image{display:block;width:100%;max-height:480px;object-fit:cover;border-radius:10px;margin-bottom:25px}
-.content-detail-meta{font-size:11px;color:#987b4d;margin-bottom:18px}
-.content-detail-body{font-size:14px;line-height:2.5;color:#354256;white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:760px){.content-detail{padding:18px}.content-detail-body{font-size:13px}}
-</style>
 <meta property="og:site_name" content="DYS GROUP"><meta property="og:type" content="website"><meta property="og:locale" content="fa_IR"><meta property="og:title" content="جزئیات محتوا | DYS GROUP"><meta property="og:description" content="جزئیات خبر، پروژه یا محصول گروه DYS GROUP."></head>
 <body><div id="site-header"><noscript><nav aria-label="منوی اصلی" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:14px 22px;background:#101b2d"><a href="/index.html" style="color:#e8c981;text-decoration:none;font-size:14px">خانه</a><a href="/pages/about.html" style="color:#e8c981;text-decoration:none;font-size:14px">درباره گروه</a><a href="/pages/divisions.html" style="color:#e8c981;text-decoration:none;font-size:14px">حوزه‌های فعالیت</a><a href="/pages/companies.html" style="color:#e8c981;text-decoration:none;font-size:14px">شرکت‌ها و محصولات</a><a href="/pages/projects.html" style="color:#e8c981;text-decoration:none;font-size:14px">پروژه‌ها</a><a href="/pages/news.html" style="color:#e8c981;text-decoration:none;font-size:14px">اخبار</a><a href="https://bazaarak.dysgroup.ir/" style="color:#e8c981;text-decoration:none;font-size:14px">بازارچه</a><a href="/pages/careers.html" style="color:#e8c981;text-decoration:none;font-size:14px">فرصت‌های همکاری</a><a href="/pages/contact.html" style="color:#e8c981;text-decoration:none;font-size:14px">تماس با ما</a><a href="/en/index.html" style="color:#e8c981;text-decoration:none;font-size:14px">EN</a></nav></noscript></div>
 <main>
@@ -33,12 +22,14 @@
 (async()=>{
  const API="https://api.dysgroup.ir";
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const safeImg=v=>{try{return v&&new URL(v).protocol==="https:"?v:"";}catch{return "";}};
+ const formatFaDate=v=>{const text=String(v||"").trim();if(!text)return "";const date=new Date(text.replace(" ","T")+(/[zZ]|[+-]\d\d:?\d\d$/.test(text)?"":"Z"));if(Number.isNaN(date.getTime()))return text;try{return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Tehran"}).format(date);}catch{return text;}};
  const id=new URLSearchParams(location.search).get("id"),box=document.getElementById("content-detail");
  if(!id){document.getElementById("content-title").textContent="محتوا پیدا نشد";box.textContent="شناسه محتوا مشخص نیست.";return;}
  try{
-  const r=await fetch(API+"/api/content/item?id="+encodeURIComponent(id),{headers:{Accept:"application/json"}});
+  const r=await fetch(API+"/api/content/item?id="+encodeURIComponent(id)+"&lang=fa",{headers:{Accept:"application/json"}});
   const d=await r.json();if(!r.ok||!d.item)throw Error(d.error||"محتوا پیدا نشد.");
-  const x=d.item,labels={news:"اخبار و رسانه",project:"پروژه‌ها و نمونه‌کارها",company:"شرکت‌ها و محصولات"};
+  const x=d.item,img=safeImg(x.image_url),labels={news:"اخبار و رسانه",project:"پروژه‌ها و نمونه‌کارها",company:"شرکت‌ها و محصولات"};
   const links={news:"news.html",project:"projects.html",company:"companies.html"},back=links[x.type]||"news.html";
   document.title=x.title+" | DYS GROUP";
   document.getElementById("content-title").textContent=x.title;
@@ -47,8 +38,8 @@
   document.getElementById("content-back").href=back;
   document.getElementById("content-back-link").href=back;
   document.getElementById("content-back-link").textContent="← بازگشت به "+(labels[x.type]||"فهرست");
-  box.innerHTML=(x.image_url?'<img class="content-detail-image" src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'">':"")+
-   '<div class="content-detail-meta">'+esc(labels[x.type]||"محتوا")+' · '+esc(x.created_at||"")+'</div>'+
+  box.innerHTML=(img?'<img class="content-detail-image" src="'+esc(img)+'" alt="'+esc(x.title)+'">':"")+
+   '<div class="content-detail-meta">'+esc(labels[x.type]||"محتوا")+' · '+esc(formatFaDate(x.created_at))+'</div>'+
    '<div class="content-detail-body">'+esc(x.body||"متن کامل برای این محتوا ثبت نشده است.")+'</div>';
  }catch(e){document.getElementById("content-title").textContent="نمایش محتوا ممکن نیست";box.textContent=e.message;}
 })();
